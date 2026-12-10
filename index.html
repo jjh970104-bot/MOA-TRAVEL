@@ -678,12 +678,14 @@
  .v2-detail .v28-card-address button{min-height:38px}
 }
 
+/* V3.0.3 transport memo visible in daily route cards */
+.v2-detail .moa-transport-note{margin:9px 0 5px;padding:12px 13px;background:#f5f9f5;border:1px solid #e0ebe0;border-radius:10px;color:#315342;max-width:100%;overflow-wrap:anywhere}.v2-detail .moa-transport-note strong{font-size:13px;font-weight:750}.v2-detail .moa-transport-note p{margin:7px 0 0;line-height:1.75;white-space:normal;font-size:13px;color:#425b4d}@media(max-width:700px){.v2-detail .moa-transport-note{padding:10px}.v2-detail .moa-transport-note p{font-size:13px}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/><script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-functions-compat.js"></script><script defer src="firebase-config.js"></script></head>
 <body>
 <header class="topbar"><div class="shell toprow"><button class="brand" data-nav="home"><span class="brandmark">✿</span><span class="brandtext">moa<span style="color:#8cb397">.</span></span></button><nav class="topnav"><button class="navlink active" data-nav="home">홈</button><button class="navlink" data-nav="about">모아 알아보기</button><button class="navlink" data-nav="dashboard">내 여행</button><button class="navlink" data-nav="explore">여행 탐색</button><button class="navlink" data-nav="community">커뮤니티</button></nav><div class="topactions"><button class="secondary" id="accountButton" data-account>로그인 / 회원가입</button><button class="primary" id="topCreate">＋ 여행 만들기</button></div></div></header>
 <main id="app" class="shell"></main>
-<footer class="footer"><div class="shell">© 2026 moa. · 여행의 순간을 모으다 <span style="float:right">V3.0.2 · 항공·교통 메모 표시 수정</span></div></footer>
+<footer class="footer"><div class="shell">© 2026 moa. · 여행의 순간을 모으다 <span style="float:right">V3.0.3 · 날짜별 항공 메모 바로 보기</span></div></footer>
 <nav class="mobilebar"><button data-nav="home"><span>⌂</span>홈</button><button data-nav="dashboard"><span>▦</span>내 여행</button><button data-nav="explore"><span>⌕</span>탐색</button><button data-nav="community"><span>♡</span>커뮤니티</button></nav>
 <div id="modalRoot"></div><div id="toastRoot"></div>
 <script>
@@ -1238,7 +1240,7 @@ function itineraryRows(t){
    const timeLabel=x.kind==='stay'?(stayStage==='checkin'?'체크인':stayStage==='checkout'?'체크아웃':'숙박 중'):'';
    const meta='<div class="v28-card-meta"><span class="moa-time-info">'+(x.kind==='stay'?(timeLabel+(time?' · 🕒 '+esc(time):'')):'🕒 '+esc(time))+'</span>'+(x.kind==='stop'&&s.type?'<span class="moa-type-info">'+esc(s.type)+'</span>':'')+(x.kind==='stop'&&s.status&&!candidate?'<span class="moa-status-info">'+esc(s.status)+'</span>':'')+(candidate?'<span class="moa-candidate-info">대체 후보</span>':'')+'</div>';
    // Itinerary preview notes are synthesized for transport/stays; the actual user memo lives on source.note.
-   const note=String(s.note||'');
+   const note=String(s.note||s.memo||'').trim();
    const transportDetails=x.kind==='transport'?[s.arrive?'도착시간: '+s.arrive:'',s.code?'편명·예약번호: '+s.code:''].filter(Boolean):[];
    const expenseLabel=x.kind==='stop'?stopExpenseSummary(t,s):'';
    const parentLabel=candidate&&s.alternativeFor?t.stops.find(v=>v.id===resolvedCandidateParent(t,s.alternativeFor))?.name||'연결된 일정 없음':'';
@@ -1248,7 +1250,10 @@ function itineraryRows(t){
       (x.address?'<p>📍 '+esc(x.address)+'</p>':'')+
       (expenseLabel?'<p class="v29-inline-expense">💰 '+esc(expenseLabel)+'</p>':'')+
       (!note&&!x.address&&!expenseLabel&&!parentLabel?'<p class="v29-no-detail">등록된 메모가 없어요.</p>':'');
-   const extra=mode?(note||transportDetails.length?'<details class="moa-card-details moa-travel-details"><summary>메모 · 예약 상세 보기</summary><div class="v29-plan-detail">'+transportDetails.map(line=>'<p>'+esc(line)+'</p>').join('')+(note?'<p class="moa-booking-note">'+esc(note).replace(/\n/g,'<br>')+'</p>':'')+'</div></details>':''):
+   const bookingNote=x.kind==='transport'&&note?'<div class="moa-transport-note" aria-label="교통편 메모"><strong>📝 항공·교통 메모</strong><p>'+esc(note).replace(/\n/g,'<br>')+'</p></div>':'';
+   const extra=x.kind==='transport'?bookingNote+
+     (transportDetails.length?'<details class="moa-card-details moa-travel-details"><summary>도착 시간 · 편명 상세</summary><div class="v29-plan-detail">'+transportDetails.map(line=>'<p>'+esc(line)+'</p>').join('')+'</div></details>':''):
+     mode?(note?'<details class="moa-card-details moa-travel-details"><summary>메모 보기</summary><div class="v29-plan-detail"><p>'+esc(note).replace(/\n/g,'<br>')+'</p></div></details>':''):
      '<details class="moa-card-details"><summary>'+(note?'메모 · 상세 보기':'상세 정보')+'</summary><div class="v29-plan-detail">'+extraContent+'</div></details>';
 
    const addr=(x.kind==='stop'?moaLocalPlaceActions(s,key):'')+
