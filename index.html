@@ -684,12 +684,31 @@
 .v2-detail .moa-checklist{display:grid;gap:8px;margin:10px 0}.v2-detail .moa-check-card{border:1px solid #e2eae1;background:#fff;border-radius:12px;padding:10px 12px}.v2-detail .moa-check-card-head{display:flex;align-items:center;gap:11px;min-height:36px}.v2-detail .moa-check-name{flex:1;min-width:0;font-size:14px;font-weight:650;color:#314d3b;overflow-wrap:anywhere}.v2-detail .moa-check-card-head .textbtn{min-height:35px;padding:5px 8px;font-size:12px}.v2-detail .moa-check-card-head .dots{min-width:30px;min-height:32px}.v2-detail .moa-check-details{margin:5px 0 0 29px;border-top:1px solid #edf2eb;padding-top:6px}.v2-detail .moa-check-details summary{cursor:pointer;list-style:none;font-size:12px;color:#55745f;line-height:1.6}.v2-detail .moa-check-details summary::-webkit-details-marker{display:none}.v2-detail .moa-check-details-inner{display:grid;gap:7px;margin:8px 0;font-size:13px;line-height:1.65;overflow-wrap:anywhere;color:#445c4d}.v2-detail .moa-check-details-inner b{margin-right:7px;color:#6c806f}.v2-detail .moa-check-details-inner p{margin:4px 0;white-space:normal}.v2-detail .moa-check-ref{user-select:text;overflow-wrap:anywhere}.v2-detail .moa-check-add-note{margin:5px 0 0 29px;padding:4px 0;border:0;background:transparent;color:#738b79;font-size:12px;cursor:pointer}@media(max-width:700px){.v2-detail .moa-check-card{padding:10px}.v2-detail .moa-check-card-head{gap:8px}.v2-detail .moa-check-name{font-size:14px}}
 /* V3.0.5 grouped preparation checklists and ordering */
 .v2-detail .moa-checklist-groups{display:grid;gap:16px;margin:15px 0}.v2-detail .moa-check-group{border:1px solid #e1e9de;border-radius:14px;background:#fafdf9;padding:12px}.v2-detail .moa-check-group-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:8px}.v2-detail .moa-check-group-head h3{font-size:16px;color:#345b46;margin:0;font-weight:800}.v2-detail .moa-check-group-head>span{font-size:12px;color:#6d856f;flex:1}.v2-detail .moa-check-group-head button{min-height:34px}.v2-detail .moa-check-group .moa-checklist{margin:0}.v2-detail .moa-check-group-empty{color:#8a9b8b;background:#fff;border:1px dashed #e2ebe2;border-radius:10px;padding:13px;font-size:13px;margin:0}.v2-detail .moa-check-card-head{gap:7px}.v2-detail .moa-check-order{display:flex;gap:3px;flex:none}.v2-detail .moa-check-order button{border:1px solid #e3eae2;border-radius:7px;background:#f6f9f5;color:#4c7358;min-width:29px;min-height:32px;padding:3px;font-size:15px;font-weight:800}.v2-detail .moa-check-order button:disabled{opacity:.28;cursor:default}@media(max-width:700px){.v2-detail .moa-check-group{padding:9px}.v2-detail .moa-check-order{gap:2px}.v2-detail .moa-check-order button{min-width:27px}.v2-detail .moa-check-card-head .textbtn{padding:5px 4px}}
+
+/* V3.0.6 practical situational language phrases */
+.v2-detail .moa-situation-guide{border:1px solid #e1e9df;background:#fff;border-radius:16px;padding:14px;margin:18px 0}
+.v2-detail .moa-situation-head h3{font-size:18px;color:#2c513d;margin:0 0 6px}
+.v2-detail .moa-situation-head p{font-size:13px;color:#637d6b;margin:0 0 14px;line-height:1.6}
+.v2-detail .moa-situation-group{margin:9px 0;background:#fafdf9;border:1px solid #e2ebe2;border-radius:11px;overflow:hidden}
+.v2-detail .moa-situation-group>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px}
+.v2-detail .moa-situation-group>summary::-webkit-details-marker{display:none}
+.v2-detail .moa-situation-group>summary strong{display:block;font-size:15px;color:#365946}
+.v2-detail .moa-situation-group>summary small{display:block;font-size:12px;color:#708775;line-height:1.5;margin-top:3px}
+.v2-detail .moa-situation-count{font-size:11px;color:#718c78;white-space:nowrap}
+.v2-detail .moa-situation-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 11px 12px}
+.v2-detail .moa-situation-phrase{padding:12px;border:1px solid #e6ece4;border-radius:10px;background:#fff;min-width:0}
+.v2-detail .moa-situation-korean{font-size:14px;font-weight:750;color:#304f3e}
+.v2-detail .moa-situation-native{font-size:18px;line-height:1.5;color:#203e2e;font-weight:750;margin-top:6px;overflow-wrap:anywhere}
+.v2-detail .moa-situation-pronunciation{font-size:12px;color:#7c897e;margin:5px 0}
+.v2-detail .moa-situation-phrase .v27-phrase-actions{margin-top:9px}
+.v2-detail .moa-situation-phrase .v27-phrase-actions button{font-size:12px;min-height:36px}
+@media(max-width:700px){.v2-detail .moa-situation-guide{padding:10px}.v2-detail .moa-situation-cards{grid-template-columns:1fr}.v2-detail .moa-situation-native{font-size:19px}.v2-detail .moa-situation-count{font-size:10px}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/><script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-functions-compat.js"></script><script defer src="firebase-config.js"></script></head>
 <body>
 <header class="topbar"><div class="shell toprow"><button class="brand" data-nav="home"><span class="brandmark">✿</span><span class="brandtext">moa<span style="color:#8cb397">.</span></span></button><nav class="topnav"><button class="navlink active" data-nav="home">홈</button><button class="navlink" data-nav="about">모아 알아보기</button><button class="navlink" data-nav="dashboard">내 여행</button><button class="navlink" data-nav="explore">여행 탐색</button><button class="navlink" data-nav="community">커뮤니티</button></nav><div class="topactions"><button class="secondary" id="accountButton" data-account>로그인 / 회원가입</button><button class="primary" id="topCreate">＋ 여행 만들기</button></div></div></header>
 <main id="app" class="shell"></main>
-<footer class="footer"><div class="shell">© 2026 moa. · 여행의 순간을 모으다 <span style="float:right">V3.0.5 · 공동·개인 준비물 및 순서 변경</span></div></footer>
+<footer class="footer"><div class="shell">© 2026 moa. · 여행의 순간을 모으다 <span style="float:right">V3.0.6 · 상황별 현지어 가이드</span></div></footer>
 <nav class="mobilebar"><button data-nav="home"><span>⌂</span>홈</button><button data-nav="dashboard"><span>▦</span>내 여행</button><button data-nav="explore"><span>⌕</span>탐색</button><button data-nav="community"><span>♡</span>커뮤니티</button></nav>
 <div id="modalRoot"></div><div id="toastRoot"></div>
 <script>
@@ -1059,11 +1078,28 @@ function moaLocalPlaceForm(id){
 }
 
 let phraseCategory='전체';
+
+const MOA_PHRASE_SCENARIOS=[
+ ['이동','🚕 택시·길 찾기','택시 기사에게 목적지를 보여주거나 역·이동시간을 물어볼 때'],
+ ['식당','🍜 식당·주문','인원수 말하기, 메뉴 주문, 맵기 조절, 계산·포장할 때'],
+ ['쇼핑','🛍️ 쇼핑·결제','가격을 물어보거나 매장 직원에게 상품·결제 방법을 문의할 때'],
+ ['관광','📷 관광·도움 요청','화장실을 찾거나 예약 입장, 사진 촬영을 부탁할 때'],
+ ['기본','👋 기본 인사','인사하거나 감사·사과의 뜻을 전할 때']
+];
+function moaPhraseSentence(p,i,locale){
+ return '<article class="moa-situation-phrase"><div class="moa-situation-korean">'+esc(p[1])+'</div><div class="moa-situation-native" lang="'+esc(locale)+'">'+esc(p[2])+'</div>'+
+ (p[3]?'<div class="moa-situation-pronunciation">발음 참고 · '+esc(p[3])+'</div>':'')+
+ '<div class="v27-phrase-actions"><button type="button" data-copy-phrase="'+i+'">📋 현지어 복사</button><button type="button" data-speak-phrase="'+i+'">🔊 발음 듣기</button></div></article>';
+}
 function phraseGuideView(t){
  const l=phraseLocale(t),guide=MOA_PHRASE_GUIDES[l],cats=['전체',...new Set(guide.phrases.map(p=>p[0]))];
  const displayed=guide.phrases.map((p,i)=>({p,i}));
+ const scenarios=MOA_PHRASE_SCENARIOS.filter(([cat])=>displayed.some(v=>v.p[0]===cat));
  return '<div class="secthead"><div><span class="softtag">LOCAL LANGUAGE GUIDE</span><h2>🗣️ '+esc(guide.name)+' 여행 필수 표현</h2></div></div>'+moaLocalPlaceCollection(t)+
- '<section id="moaPhraseResults" hidden><h3>🗣️ 검색된 현지어 문장</h3><p class="tinyHint">원하는 표현을 복사하거나 발음을 들어보세요.</p>'+
+ '<section class="moa-situation-guide" aria-label="상황별 여행 회화"><div class="moa-situation-head"><h3>💬 상황별 바로 쓰는 표현</h3><p>어떤 상황인지 골라서 한국어 문장을 찾고, 현지어를 복사해 보여주거나 발음을 재생해요.</p></div>'+
+ scenarios.map(([cat,title,description],index)=>'<details class="moa-situation-group" '+(index===0?'open':'')+'><summary><span><strong>'+title+'</strong><small>'+description+'</small></span><span class="moa-situation-count">'+displayed.filter(v=>v.p[0]===cat).length+'개 · 펼치기</span></summary><div class="moa-situation-cards">'+displayed.filter(v=>v.p[0]===cat).map(({p,i})=>moaPhraseSentence(p,i,guide.locale)).join('')+'</div></details>').join('')+
+ '<p class="tinyHint">발음 표기는 참고용이야. 실제 현지어를 보여주거나 음성으로 재생하면 더 편해요.</p></section>'+
+ '<section id="moaPhraseResults" hidden><h3>🗣️ 검색된 현지어 문장</h3><p class="tinyHint">상단 검색창에서 특정 단어를 입력하면 해당 표현을 바로 찾아요.</p>'+
  '<div class="v27-language-filter">'+cats.map(c=>'<button data-phrase-category="'+esc(c)+'" class="'+(phraseCategory===c?'active':'')+'">'+esc(c)+'</button>').join('')+'</div>'+
  '<div class="v27-phrase-grid">'+displayed.map(({p,i})=>'<article class="v27-phrase" data-local-phrase-card data-phrase-category="'+esc(p[0])+'" data-search-text="'+esc(p.filter(Boolean).join(' '))+'" hidden><small>'+esc(p[0])+'</small><strong>'+esc(p[1])+'</strong><div lang="'+esc(guide.locale)+'">'+esc(p[2])+'</div><p>'+esc(p[3]||'')+'</p><div class="v27-phrase-actions"><button type="button" data-copy-phrase="'+i+'">📋 복사</button><button type="button" data-speak-phrase="'+i+'">🔊 듣기</button></div></article>').join('')+'</div>'+
  '<p class="tinyHint">발음은 한국어식 참고 표기야. 정확한 발음·억양은 현지 언어 음성으로 확인해줘.'+(l==='zh'&&/대만|타이베이|홍콩|taiwan|hong kong/.test(String(t.destination||'').toLowerCase())?' 일부 표현은 중국 본토의 간체자 표기이므로 현지 표현과 차이가 있을 수 있어.':'')+'</p></section>';
