@@ -762,12 +762,12 @@
  .v2-detail .moa-shop-group .moa-shopping-card{padding:10px 9px}
  .v2-detail .moa-shop-view button{font-size:13px}
 }
-</style>
+/* V3.0.12 contextual login persistence diagnostics */.moa-login-help{max-width:520px;text-align:left;margin:23px auto 0;background:#f6faf5;border:1px solid #d8e7da;border-radius:15px;padding:15px;color:#46614c}.moa-login-help strong{font-size:14px}.moa-login-help p{font-size:13px;line-height:1.7;margin:9px 0}.moa-login-help small{font-size:11px;color:#778a7a}</style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/><script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-functions-compat.js"></script><script defer src="firebase-config.js"></script></head>
 <body>
 <header class="topbar"><div class="shell toprow"><button class="brand" data-nav="home"><span class="brandmark">✿</span><span class="brandtext">moa<span style="color:#8cb397">.</span></span></button><nav class="topnav"><button class="navlink active" data-nav="home">홈</button><button class="navlink" data-nav="about">모아 알아보기</button><button class="navlink" data-nav="dashboard">내 여행</button><button class="navlink" data-nav="explore">여행 탐색</button><button class="navlink" data-nav="community">커뮤니티</button></nav><div class="topactions"><button class="secondary" id="accountButton" data-account>로그인 / 회원가입</button><button class="primary" id="topCreate">＋ 여행 만들기</button></div></div></header>
 <main id="app" class="shell"></main>
-<footer class="footer"><div class="shell">© 2026 moa. · 여행의 순간을 모으다 <span style="float:right">V3.0.11 · 자동 로그인 유지</span></div></footer>
+<footer class="footer"><div class="shell">© 2026 moa. · 여행의 순간을 모으다 <span style="float:right">V3.0.12 · 모바일 로그인 진단 및 바로가기</span></div></footer>
 <nav class="mobilebar"><button data-nav="home"><span>⌂</span>홈</button><button data-nav="dashboard"><span>▦</span>내 여행</button><button data-nav="explore"><span>⌕</span>탐색</button><button data-nav="community"><span>♡</span>커뮤니티</button></nav>
 <div id="modalRoot"></div><div id="toastRoot"></div>
 <script>
@@ -814,10 +814,24 @@ function aboutMOA(){
  '<details><summary>여행을 함께 수정하려면?</summary><p>여행에서 「👥 여행자 추가」를 누르고 생성된 초대 링크를 전달해 주세요. 초대받은 사람은 자신의 모아 계정으로 참여하면 돼요.</p></details></section>'+
  '<div class="v210-about-cta"><h2>다음 여행, 모아에서 시작해볼까요?</h2><button class="primary" data-create>＋ 여행 만들기</button></div></section>';
 }
+
+/* Store only a non-identifying hint; never cache a credential or a Firebase token. */
+const MOA_LOGIN_HINT_KEY='moa-login-seen-v1';
+function moaAuthHint(){try{return localStorage.getItem(MOA_LOGIN_HINT_KEY)==='yes'}catch(e){return false}}
+function moaSetAuthHint(){try{localStorage.setItem(MOA_LOGIN_HINT_KEY,'yes')}catch(e){}}
+function moaStorageCheck(){try{const key='moa-storage-check';localStorage.setItem(key,'1');const ok=localStorage.getItem(key)==='1';localStorage.removeItem(key);return ok}catch(e){return false}}
+function moaLoginHelp(){
+ const store=moaStorageCheck(),seen=moaAuthHint();
+ return '<div class="moa-login-help"><strong>🔐 로그인 상태가 자꾸 풀리나요?</strong>'+
+ '<p>'+(store?(seen?'이 브라우저에 이전 로그인 흔적은 있지만 인증 정보가 복원되지 않았어요.':'이 브라우저에는 이전 로그인 기록이 없어요. 앱 내 브라우저에서 열었다면 Safari와 로그인 기록이 별개일 수 있어요.'):'이 브라우저에서 로그인 저장소를 사용할 수 없어요. 비공개 모드나 앱 내 브라우저를 확인해 주세요.')+'</p>'+
+ '<p>아이폰에서는 <b>Safari에서 MOA의 동일한 주소를 직접 열고 로그인</b>한 다음 Safari의 책갈피나 홈 화면에 추가한 아이콘으로 접속해 주세요. 앱 내부 브라우저는 로그인 정보가 분리될 수 있어요.</p>'+
+ '<small>비밀번호나 인증 토큰을 별도로 저장하지 않아요.</small></div>';
+}
+
 function guestDashboardGate(){
   app.innerHTML='<section class="v26-gate"><div class="v26-gate-symbol">🌿</div><span class="eyebrow">YOUR TRIPS, TOGETHER</span>'+
    '<h1>내 여행은 로그인 후 확인할 수 있어요</h1><p>여행을 만들고 저장하려면 모아 계정이 필요해요.<br>공유받은 게스트 링크는 로그인 없이 읽을 수 있어요.</p>'+
-   '<div class="v26-gate-actions"><button class="primary" data-guest-login>로그인</button><button class="secondary" data-guest-signup>무료 회원가입</button></div></section>';
+   '<div class="v26-gate-actions"><button class="primary" data-guest-login>로그인</button><button class="secondary" data-guest-signup>무료 회원가입</button></div>'+moaLoginHelp()+'</section>';
 }
 
 let tripSearch='',tripSort='soon',showTripTrash=false;
@@ -3086,7 +3100,7 @@ document.addEventListener('dragleave',e=>{let item=e.target.closest('.v28-itiner
 document.addEventListener('drop',e=>{let item=e.target.closest('.v28-itinerary-card[data-itinerary-key],.entry[data-itinerary-key]');if(!item||!draggedStopId)return;e.preventDefault();let from=draggedStopId;draggedStopId=null;document.querySelectorAll('.v28-itinerary-card,.entry').forEach(n=>n.classList.remove('dragging','drop-target'));reorderItinerary(from,item.dataset.itineraryKey)});
 document.addEventListener('dragend',()=>{draggedStopId=null;document.querySelectorAll('.v28-itinerary-card,.entry').forEach(n=>n.classList.remove('dragging','drop-target'))});
 modalRoot.addEventListener('click',e=>{if(e.target.id!=='overlay')return;if(moaEditingForm())return;closeModal()});
-window.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.isComposing||e.keyCode===229)return;if(moaEditingForm())return;if(modalRoot.querySelector('#overlay'))closeModal()});window.addEventListener('load',()=>{try{if(cloudConfig()&&typeof firebase!=='undefined'){const auth=setupCloud().auth;auth.onAuthStateChanged(u=>{cloudUser=u;cloudAuthReady=true;checkAdminAccess();const b=document.getElementById('accountButton');if(b)b.textContent=u?'👤 '+(u.displayName||'내 계정'):'로그인 / 회원가입';if(!u){personalBootToken++;personalReady=false;personalBooting=false;trips=[];adminCheckToken++;adminAuthorized=false;adminMetrics=null;disconnectCloud();leaveCollab();detailId=null;if(collabListUnsub){collabListUnsub();collabListUnsub=null}collabList=[];}else{watchCollabList();bootstrapPersonalCloud(u)}if(page==='dashboard'&&!guestPreviewToken)render();if(guestPreviewToken)openGuestPreview(guestPreviewToken);else if(u&&pendingCollabToken&&userVerified())openCollabInvite(pendingCollabToken);else if(u&&pendingShareId&&userVerified())openSharedTrip(pendingShareId);else if(!u&&pendingShareId)accountModal()})}else{cloudAuthReady=true;if(page==='dashboard')render()}}catch(e){cloudAuthReady=true;console.warn('Firebase 초기화 보류',e);if(page==='dashboard')render()}});const initial=location.hash.slice(1);if(initial.startsWith('share=')){pendingShareId=initial.slice(6)}if(initial.startsWith('collab=')){pendingCollabToken=initial.slice(7)}if(initial.startsWith('guest=')){guestPreviewToken=initial.slice(6);page='guest'}if(['home','about','dashboard','explore','community'].includes(initial))page=initial;render();
+window.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.isComposing||e.keyCode===229)return;if(moaEditingForm())return;if(modalRoot.querySelector('#overlay'))closeModal()});window.addEventListener('load',()=>{try{if(cloudConfig()&&typeof firebase!=='undefined'){const auth=setupCloud().auth;auth.onAuthStateChanged(u=>{cloudUser=u;cloudAuthReady=true;checkAdminAccess();const b=document.getElementById('accountButton');if(b)b.textContent=u?'👤 '+(u.displayName||'내 계정'):'로그인 / 회원가입';if(!u){personalBootToken++;personalReady=false;personalBooting=false;trips=[];adminCheckToken++;adminAuthorized=false;adminMetrics=null;disconnectCloud();leaveCollab();detailId=null;if(collabListUnsub){collabListUnsub();collabListUnsub=null}collabList=[];}else{moaSetAuthHint();watchCollabList();bootstrapPersonalCloud(u);if(page==='home'&&!guestPreviewToken&&!pendingCollabToken&&!pendingShareId){page='dashboard';history.replaceState(null,'','#dashboard')}}if(page==='dashboard'&&!guestPreviewToken)render();if(guestPreviewToken)openGuestPreview(guestPreviewToken);else if(u&&pendingCollabToken&&userVerified())openCollabInvite(pendingCollabToken);else if(u&&pendingShareId&&userVerified())openSharedTrip(pendingShareId);else if(!u&&pendingShareId)accountModal()})}else{cloudAuthReady=true;if(page==='dashboard')render()}}catch(e){cloudAuthReady=true;console.warn('Firebase 초기화 보류',e);if(page==='dashboard')render()}});const initial=location.hash.slice(1);if(initial.startsWith('share=')){pendingShareId=initial.slice(6)}if(initial.startsWith('collab=')){pendingCollabToken=initial.slice(7)}if(initial.startsWith('guest=')){guestPreviewToken=initial.slice(6);page='guest'}if(['home','about','dashboard','explore','community'].includes(initial))page=initial;render();
 })();
 </script>
 </body></html>
