@@ -703,12 +703,12 @@
 .v2-detail .moa-situation-phrase .v27-phrase-actions{margin-top:9px}
 .v2-detail .moa-situation-phrase .v27-phrase-actions button{font-size:12px;min-height:36px}
 @media(max-width:700px){.v2-detail .moa-situation-guide{padding:10px}.v2-detail .moa-situation-cards{grid-template-columns:1fr}.v2-detail .moa-situation-native{font-size:19px}.v2-detail .moa-situation-count{font-size:10px}}
-</style>
+/* V3.0.7 private expenses */.v2-detail .moa-expense-scope-label{display:grid;gap:7px;font-size:13px;font-weight:700;color:#42604e;margin:0 0 12px}.v2-detail .moa-expense-scope-label select{width:100%;min-height:43px;border:1px solid #ccdcd0;border-radius:10px;background:#fff;padding:8px}.v2-detail .moa-private-expenses{margin-top:24px;padding:14px;border:1px solid #e1e9df;border-radius:14px;background:#f9fcfa}.v2-detail .moa-private-header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.v2-detail .moa-private-header h3{font-size:17px;margin:0;color:#355744}.v2-detail .moa-private-header small{color:#6c8775}.v2-detail .moa-private-totals{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0;color:#44634d;font-weight:650;font-size:13px}.v2-detail .moa-private-warning{font-size:13px;color:#a46646}</style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/><script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-functions-compat.js"></script><script defer src="firebase-config.js"></script></head>
 <body>
 <header class="topbar"><div class="shell toprow"><button class="brand" data-nav="home"><span class="brandmark">✿</span><span class="brandtext">moa<span style="color:#8cb397">.</span></span></button><nav class="topnav"><button class="navlink active" data-nav="home">홈</button><button class="navlink" data-nav="about">모아 알아보기</button><button class="navlink" data-nav="dashboard">내 여행</button><button class="navlink" data-nav="explore">여행 탐색</button><button class="navlink" data-nav="community">커뮤니티</button></nav><div class="topactions"><button class="secondary" id="accountButton" data-account>로그인 / 회원가입</button><button class="primary" id="topCreate">＋ 여행 만들기</button></div></div></header>
 <main id="app" class="shell"></main>
-<footer class="footer"><div class="shell">© 2026 moa. · 여행의 순간을 모으다 <span style="float:right">V3.0.6 · 상황별 현지어 가이드</span></div></footer>
+<footer class="footer"><div class="shell">© 2026 moa. · 여행의 순간을 모으다 <span style="float:right">V3.0.7 · 공동·개인 경비 분리</span></div></footer>
 <nav class="mobilebar"><button data-nav="home"><span>⌂</span>홈</button><button data-nav="dashboard"><span>▦</span>내 여행</button><button data-nav="explore"><span>⌕</span>탐색</button><button data-nav="community"><span>♡</span>커뮤니티</button></nav>
 <div id="modalRoot"></div><div id="toastRoot"></div>
 <script>
@@ -766,8 +766,8 @@ const deletedTrip=t=>!!t?.trashedAt;
 function dashboard(){
  if(!userVerified()){guestDashboardGate();return}
  if(!personalReady&&personalBooting){app.innerHTML='<div class="emptyMini">🌿 내 여행을 불러오고 있어요.</div>';return}
- const active=trips.filter(t=>!deletedTrip(t));
- const trash=trips.filter(deletedTrip).sort((a,b)=>String(b.trashedAt).localeCompare(String(a.trashedAt)));
+ const active=trips.filter(t=>!t.privateLedger&&!deletedTrip(t));
+ const trash=trips.filter(t=>!t.privateLedger&&deletedTrip(t)).sort((a,b)=>String(b.trashedAt).localeCompare(String(a.trashedAt)));
  const linked=new Set(active.map(t=>t.collabId).filter(Boolean));
  for(const c of collabList)if(active.some(t=>c.sourceTripId===t.id))linked.add(c.id);
  const invited=collabList.filter(c=>!linked.has(c.id));
@@ -795,7 +795,7 @@ function dashboard(){
 
 function renderTripSearchResults(){
  const root=document.getElementById('tripResults');if(!root)return;
- const active=trips.filter(t=>!deletedTrip(t));
+ const active=trips.filter(t=>!t.privateLedger&&!deletedTrip(t));
  const linked=new Set(active.map(t=>t.collabId).filter(Boolean));
  for(const c of collabList)if(active.some(t=>c.sourceTripId===t.id))linked.add(c.id);
  const invited=collabList.filter(c=>!linked.has(c.id));
@@ -1713,6 +1713,17 @@ function expenseAmountValid(amount,currency){
   return Number.isFinite(amount)&&amount>=0&&amount<=1e10&&(['KRW','JPY','VND'].includes(currency)?Number.isSafeInteger(amount):Math.abs(Math.round(amount*100)-amount*100)<1e-6);
 }
 
+const MOA_PRIVATE_LEDGER_ID='moa-private-expense-ledger-v1';
+function moaPrivateLedger(create=false){let v=trips.find(x=>x.id===MOA_PRIVATE_LEDGER_ID&&x.privateLedger===true);if(!v&&create){v={id:MOA_PRIVATE_LEDGER_ID,title:'개인 경비 보관함',privateLedger:true,entries:{}};trips.push(v)}return v||null}
+function moaPrivateExpenseList(){if(!collabId||!cloudUser||!userVerified()||!personalReady)return [];const list=moaPrivateLedger()?.entries?.[collabId];return Array.isArray(list)?list:[]}
+function moaSavePrivateExpenseChange(mutator){
+ if(!collabId||!cloudUser||!userVerified()||!personalReady||!cloudActive){toast('개인 경비는 개인 클라우드에 연결된 상태에서만 저장돼요.');return false}
+ const ledger=moaPrivateLedger(true);ledger.entries=ledger.entries||{};const old=JSON.stringify(ledger.entries[collabId]||[]);const arr=Array.isArray(ledger.entries[collabId])?ledger.entries[collabId]:[];ledger.entries[collabId]=arr;
+ try{mutator(arr);const payload=JSON.stringify(trips);if(new Blob([payload]).size>900000)throw Error('저장 공간이 부족해요.');localStorage.setItem(personalKey(cloudUser.uid),payload);queueCloudSave();return true}catch(e){ledger.entries[collabId]=JSON.parse(old);toast('개인 경비 저장 실패: '+e.message);return false}
+}
+function moaExpenseScopeChoice(value,locked=false){return '<label class="moa-expense-scope-label">공개 범위 <select name="expenseScope" '+(locked?'disabled':'')+'><option value="shared" '+(value==='private'?'':'selected')+'>🤝 공동 여행 경비 · 동행자 모두 보기</option><option value="private" '+(value==='private'?'selected':'')+'>🔒 개인 여행 경비 · 나만 보기</option></select></label>'}
+function moaPrivateExpensePanel(){const rows=moaPrivateExpenseList(),totals=[...new Set(rows.map(expenseCurrency))].map(c=>({c,...currencyTotals(rows,c)}));return '<section class="moa-private-expenses"><div class="moa-private-header"><h3>🔒 개인 여행 경비</h3><small>본인 계정 전용 · 동행자에게 보이지 않아요</small></div>'+(!personalReady||!cloudActive?'<p class="moa-private-warning">개인 경비를 불러오려면 개인 클라우드 연결이 필요해요.</p>':'<div class="moa-private-totals">'+(totals.length?totals.map(v=>'<span>'+v.c+' '+money(v.sum)+' · 결제 완료 '+money(v.paid)+'</span>').join(''):'<span>아직 개인 경비가 없어요.</span>')+'</div>'+(rows.length?'<div class="responsiveTable v2-records"><table><thead><tr><th>항목</th><th>금액</th><th>상태</th><th>관리</th></tr></thead><tbody>'+rows.map(x=>'<tr><td data-label="항목">'+esc(x.name)+'</td><td data-label="금액" class="amount">'+esc(expenseText(x))+'</td><td data-label="상태"><button type="button" data-toggle-private-expense="'+esc(x.id)+'">'+(x.paid?'✅ 완료':'○ 예정')+'</button></td><td data-label="관리"><button data-edit-private-expense="'+esc(x.id)+'">수정</button> <button data-delete-private-expense="'+esc(x.id)+'">삭제</button></td></tr>').join('')+'</tbody></table></div>':''))+'</section>'}
+
 let expenseMemberFilter='all';
 function expenseView(t){
   const arr=t.expenses;
@@ -1724,7 +1735,7 @@ function expenseView(t){
   '<p class="tinyHint">실제 결제한 통화와 금액을 그대로 기록해요. 환율 계산·원화 환산·여행자 정산은 아직 제공하지 않아요.</p>'+
   '<div class="v21-currencybar"><label for="tripCurrency">여행지 기본 통화</label><select id="tripCurrency" aria-label="여행지 기본 통화" '+(collabId&&collabRole==='viewer'?'disabled':'')+'>'+Object.entries(MOA_CURRENCIES).map(([c,name])=>'<option value="'+c+'" '+(mainCurrency===c?'selected':'')+'>'+c+' · '+name+'</option>').join('')+'</select></div>'+
   '<div class="v21-moneygroups">'+sums.map(x=>'<div class="v21-moneygroup"><strong>'+x.currency+' · '+MOA_CURRENCIES[x.currency]+'</strong><div><span>총 '+money(x.sum)+'</span><small>결제 완료 '+money(x.paid)+' · 예정 '+money(x.pending)+'</small></div></div>').join('')+'</div>'+
-  '<form id="quickExpenseForm" class="quickExpense" novalidate><div class="quickExpenseTitle">✿ 경비 바로 추가하기</div><div class="quickExpenseFields v21-expense-fields">'+
+  '<form id="quickExpenseForm" class="quickExpense" novalidate><div class="quickExpenseTitle">✿ 경비 바로 추가하기</div>'+(collabId?moaExpenseScopeChoice('shared'):'')+'<div class="quickExpenseFields v21-expense-fields">'+
     '<label>항목명<input name="name" type="text" maxlength="80" placeholder="예: 저녁 식사" required></label>'+
     '<label>결제 통화<select name="currency">'+currencyChoices(t,mainCurrency)+'</select></label>'+
     '<label>금액<input name="amount" inputmode="decimal" type="number" min="0" max="10000000000" step="any" placeholder="예: 150" required></label>'+
@@ -1734,7 +1745,7 @@ function expenseView(t){
   (collabId&&expenseMembers.length?'<div class="v212-shop-filters"><button data-expense-filter="all" class="'+(expenseMemberFilter==='all'?'active':'')+'">전체 결제</button>'+expenseMembers.filter(m=>m.role!=='removed').map(m=>'<button data-expense-filter="'+esc(m.uid)+'" class="'+(expenseMemberFilter===m.uid?'active':'')+'">'+esc(m.name||'여행자')+'</button>').join('')+(arr.some(x=>!x.payerUid)?'<button data-expense-filter="legacy" class="'+(expenseMemberFilter==='legacy'?'active':'')+'">직접 입력 기록</button>':'')+'</div>':'')+
   (filtered.length?'<div class="responsiveTable v2-records"><table><thead><tr><th>항목</th><th>결제자</th><th>결제 금액</th><th>상태</th><th>관리</th></tr></thead><tbody>'+
    filtered.map(x=>'<tr><td data-label="항목">'+(x.expenseDate?'<small class="v212-expensedate">'+esc(x.expenseDate)+'</small>':'')+esc(x.name)+(x.category?'<small class="v212-expensedate">'+esc(x.category)+'</small>':'')+'</td><td data-label="결제자">'+esc(payerName(x))+'</td><td data-label="금액" class="amount">'+esc(expenseText(x))+'</td><td data-label="상태"><button type="button" data-toggle-item="expense:'+esc(x.id)+'">'+(x.paid?'✅ 완료':'○ 예정')+'</button></td><td data-label="관리"><button data-edit-item="expense:'+esc(x.id)+'">수정</button> <button data-delete-item="expense:'+esc(x.id)+'">삭제</button></td></tr>').join('')+
-   '</tbody></table></div>':'<div class="emptyMini">🪙 첫 번째 경비를 추가해 보세요!</div>');
+   '</tbody></table></div>':'<div class="emptyMini">🪙 첫 번째 공동 경비를 추가해 보세요!</div>')+(collabId?moaPrivateExpensePanel():'');
 }
 
 let shoppingMemberFilter='all';
