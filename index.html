@@ -736,12 +736,38 @@
  .v2-detail.moa-onehand-mode .moa-travel-map,.v2-detail.moa-onehand-mode .moa-travel-expense,.v2-detail.moa-onehand-mode .moa-travel-schedule{scroll-margin-top:90px;scroll-margin-bottom:115px}
  .v2-detail.moa-onehand-mode .moa-travel-head .moa-travel-jump{display:none}
 }
+
+/* V3.0.10 shopping mobile stability: no side-by-side action overflow */
+.v2-detail .v212-shopping-list,.v2-detail .moa-shop-group,.v2-detail .moa-shopping-card{min-width:0;max-width:100%;box-sizing:border-box}
+.v2-detail .moa-shopping-card{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:10px;padding:13px;overflow:hidden}
+.v2-detail .moa-shopping-card>div:first-child{min-width:0;width:100%}
+.v2-detail .moa-shopping-card label{display:flex;align-items:flex-start;gap:10px;min-width:0;width:100%;line-height:1.5}
+.v2-detail .moa-shopping-card label input[type="checkbox"]{width:21px;height:21px;min-width:21px;margin:1px 0 0;flex:none}
+.v2-detail .moa-shopping-card label strong{display:block;min-width:0;flex:1;font-size:15px;overflow-wrap:anywhere;word-break:break-word}
+.v2-detail .moa-shopping-card small,.v2-detail .moa-shop-local{display:block;overflow-wrap:anywhere;word-break:break-word;white-space:normal;line-height:1.55}
+.v2-detail .moa-shopping-card .moa-shop-actions{display:flex;flex-wrap:wrap;gap:7px;min-width:0;width:100%;justify-content:flex-start;align-items:stretch}
+.v2-detail .moa-shopping-card .moa-shop-actions button{flex:0 1 auto;min-height:40px;padding:8px 12px;white-space:normal;overflow-wrap:anywhere}
+.v2-detail .moa-shop-group{overflow:hidden}
+.v2-detail .moa-shop-group h3{overflow-wrap:anywhere}
+.v2-detail .v212-shop-filters{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:thin;gap:7px}
+.v2-detail .v212-shop-filters button{flex:none;min-height:40px}
+.v2-detail .moa-shop-view{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.v2-detail .moa-shop-view button{min-width:0;min-height:42px}
+@media(max-width:700px){
+ .v2-detail .v212-shopping-list{gap:9px}
+ .v2-detail .moa-shopping-card{padding:12px 11px;gap:12px;border-radius:12px}
+ .v2-detail .moa-shopping-card .moa-shop-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .v2-detail .moa-shopping-card .moa-shop-actions button{width:100%;min-width:0;min-height:44px;padding:9px 6px;font-size:12px;line-height:1.35;justify-content:center;text-align:center}
+ .v2-detail .moa-shop-group{padding:9px;margin:10px 0}
+ .v2-detail .moa-shop-group .moa-shopping-card{padding:10px 9px}
+ .v2-detail .moa-shop-view button{font-size:13px}
+}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/><script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-functions-compat.js"></script><script defer src="firebase-config.js"></script></head>
 <body>
 <header class="topbar"><div class="shell toprow"><button class="brand" data-nav="home"><span class="brandmark">✿</span><span class="brandtext">moa<span style="color:#8cb397">.</span></span></button><nav class="topnav"><button class="navlink active" data-nav="home">홈</button><button class="navlink" data-nav="about">모아 알아보기</button><button class="navlink" data-nav="dashboard">내 여행</button><button class="navlink" data-nav="explore">여행 탐색</button><button class="navlink" data-nav="community">커뮤니티</button></nav><div class="topactions"><button class="secondary" id="accountButton" data-account>로그인 / 회원가입</button><button class="primary" id="topCreate">＋ 여행 만들기</button></div></div></header>
 <main id="app" class="shell"></main>
-<footer class="footer"><div class="shell">© 2026 moa. · 여행의 순간을 모으다 <span style="float:right">V3.0.9 · 공유 링크 소유자 인식 수정</span></div></footer>
+<footer class="footer"><div class="shell">© 2026 moa. · 여행의 순간을 모으다 <span style="float:right">V3.0.10 · 모바일 쇼핑 화면 정리</span></div></footer>
 <nav class="mobilebar"><button data-nav="home"><span>⌂</span>홈</button><button data-nav="dashboard"><span>▦</span>내 여행</button><button data-nav="explore"><span>⌕</span>탐색</button><button data-nav="community"><span>♡</span>커뮤니티</button></nav>
 <div id="modalRoot"></div><div id="toastRoot"></div>
 <script>
