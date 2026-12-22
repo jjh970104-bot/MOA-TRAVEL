@@ -1624,15 +1624,15 @@ function travelCompactHeader(t){
 
 function travelQuickExpense(t){
  const today=isoForDay(t,detailDay);
- const rows=t.expenses.filter(x=>x.expenseDate===today);
+ const rows=t.expenses.filter(x=>x.expenseDate===today);const ownRows=collabId?moaPrivateExpenseList().filter(x=>x.expenseDate===today):[];
  return '<section class="v212-quick-spend moa-travel-expense" id="travelExpenseSection"><details id="travelExpenseDetails"><summary><strong>💳 현지 지출 빠른 기록</strong><span>＋ 열기</span></summary><div class="moa-travel-expense-inner">'+
- '<form id="travelExpenseForm"><input type="text" name="name" required maxlength="80" placeholder="예: 저녁 식사">'+
+ '<form id="travelExpenseForm">'+(collabId?moaExpenseScopeChoice('shared'):'')+'<input type="text" name="name" required maxlength="80" placeholder="예: 저녁 식사">'+
  '<div class="v212-quickspend-grid"><input type="number" required name="amount" min="0" step="any" inputmode="decimal" placeholder="금액">'+
  '<select name="currency">'+currencyChoices(t,localCurrency(t))+'</select>'+
  '<select name="category">'+['식사','교통','쇼핑','관광','숙소','기타'].map(x=>'<option>'+x+'</option>').join('')+'</select></div>'+
  '<label>결제자 '+payerChoiceHTML(null)+'</label>'+
  '<button class="primary" type="submit">＋ 지출 저장</button></form>'+
- '<div class="v212-quick-spent">'+(rows.length?rows.slice(-5).reverse().map(x=>'<div>'+esc(x.name)+'<strong>'+esc(expenseText(x))+'</strong></div>').join('') :'아직 오늘 기록한 지출이 없어요.')+'</div></div></details></section>';
+ '<div class="v212-quick-spent">'+(rows.length?'<b>🤝 공동 경비</b>'+rows.slice(-5).reverse().map(x=>'<div>'+esc(x.name)+'<strong>'+esc(expenseText(x))+'</strong></div>').join(''):'아직 오늘 기록한 공동 지출이 없어요.')+(collabId&&ownRows.length?'<b>🔒 내 개인 경비</b>'+ownRows.slice(-5).reverse().map(x=>'<div>'+esc(x.name)+'<strong>'+esc(expenseText(x))+'</strong></div>').join(''):'')+'</div></div></details></section>';
 }
 function dayProgress(t){let list=dayStops(t).filter(x=>!x.candidate),done=list.filter(x=>x.done).length;return `<div class="dayProgress">방문 ${done}/${list.length}곳<div class="progressTrack"><div class="progressFill" style="width:${list.length?Math.round(done/list.length*100):0}%"></div></div></div>`}
 
@@ -2955,10 +2955,11 @@ document.addEventListener('submit',e=>{if(e.target?.id!=='quickStopForm')return;
 document.addEventListener('submit',e=>{
  if(e.target?.id!=='travelExpenseForm')return;
  e.preventDefault();
- if(collabId&&!['owner','editor'].includes(collabRole)){toast('지출 기록 권한이 없어요.');return}
+ if(collabId&&!['owner','editor'].includes(collabRole)&&new FormData(e.target).get('expenseScope')!=='private'){toast('공동 지출 기록 권한이 없어요.');return}
  const t=selected(detailId);if(!t)return;
  const f=new FormData(e.target),name=String(f.get('name')||'').trim(),currency=String(f.get('currency')||''),amountText=String(f.get('amount')||'').trim(),amount=Number(amountText);
  if(!name||!amountText||!Object.hasOwn(MOA_CURRENCIES,currency)||!expenseAmountValid(amount,currency)){toast('지출 항목·금액을 확인해 주세요.');return}
+ if(collabId&&String(f.get('expenseScope'))==='private'){const item={id:uuid(),name,currency,amount,category:String(f.get('category')||'기타'),expenseDate:isoForDay(t,detailDay),paid:true,payer:cloudUser?.displayName||'나',payerUid:cloudUser?.uid||null,privateExpense:true};if(moaSavePrivateExpenseChange(list=>list.push(item))){detail();toast('🔒 내 개인 지출로 저장했어요.')}return}
  let payer;try{payer=payerFields(f,null)}catch(err){toast(err.message);return}
  const item={id:uuid(),name,currency,amount,category:String(f.get('category')||'기타'),expenseDate:isoForDay(t,detailDay),paid:true,...payer};
  t.expenses.push(item);
