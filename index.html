@@ -741,7 +741,7 @@
 <body>
 <header class="topbar"><div class="shell toprow"><button class="brand" data-nav="home"><span class="brandmark">✿</span><span class="brandtext">moa<span style="color:#8cb397">.</span></span></button><nav class="topnav"><button class="navlink active" data-nav="home">홈</button><button class="navlink" data-nav="about">모아 알아보기</button><button class="navlink" data-nav="dashboard">내 여행</button><button class="navlink" data-nav="explore">여행 탐색</button><button class="navlink" data-nav="community">커뮤니티</button></nav><div class="topactions"><button class="secondary" id="accountButton" data-account>로그인 / 회원가입</button><button class="primary" id="topCreate">＋ 여행 만들기</button></div></div></header>
 <main id="app" class="shell"></main>
-<footer class="footer"><div class="shell">© 2026 moa. · 여행의 순간을 모으다 <span style="float:right">V3.0.8 · 한 손 여행모드</span></div></footer>
+<footer class="footer"><div class="shell">© 2026 moa. · 여행의 순간을 모으다 <span style="float:right">V3.0.9 · 공유 링크 소유자 인식 수정</span></div></footer>
 <nav class="mobilebar"><button data-nav="home"><span>⌂</span>홈</button><button data-nav="dashboard"><span>▦</span>내 여행</button><button data-nav="explore"><span>⌕</span>탐색</button><button data-nav="community"><span>♡</span>커뮤니티</button></nav>
 <div id="modalRoot"></div><div id="toastRoot"></div>
 <script>
@@ -2936,6 +2936,19 @@ async function openSharedTrip(id){
     const t=snap.data()?.trip;
     if(!snap.exists||!t||typeof t.title!=='string'||typeof t.start!=='string'||typeof t.end!=='string')throw Error('공유가 종료되었거나 링크가 올바르지 않아요.');
     pendingShareId=null;
+    // The member-copy URL may have been bookmarked by its own creator on mobile.
+    // Ownership must be checked against the share document, not the device or trip title.
+    if(snap.data()?.ownerUid===cloudUser.uid){
+      history.replaceState(null,'','#dashboard');
+      closeModal(true);
+      page='dashboard';plannerTab='schedule';
+      // Personal data may still be loading when the auth callback resolves.
+      const original=personalReady?trips.find(x=>!x.privateLedger&&!x.trashedAt&&(x.shareId===id||x.id===t.id)):null;
+      if(original){detailId=original.id;render()}
+      else if(collabId&&sharedTrip&&(sharedTrip.shareId===id||sharedTrip.id===t.id)){detailId='collab:'+collabId;render()}
+      else{detailId=null;render();toast('내가 공유한 여행 링크예요. 내 여행 목록에서 원본을 열어주세요.')}
+      return;
+    }
     modal('<div class="modalhead"><h2>💌 초대받은 여행</h2><button class="iconbtn" data-close>×</button></div>'+
       '<div class="cloudNotice"><b>'+esc(t.title)+'</b><br>📍 '+esc(t.destination||'')+'<br>📅 '+esc(duration(t))+'<br>👥 '+(Number(t.people)||1)+'명</div>'+
       '<p class="apiHelp">이 링크는 공유 시점의 여행 복사본이에요. 내 여행으로 가져오면 내 계정에서 따로 편집할 수 있고, 원본 여행에는 영향을 주지 않아요.</p>'+
