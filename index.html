@@ -767,7 +767,7 @@
 <body>
 <header class="topbar"><div class="shell toprow"><button class="brand" data-nav="home"><span class="brandmark">✿</span><span class="brandtext">moa<span style="color:#8cb397">.</span></span></button><nav class="topnav"><button class="navlink active" data-nav="home">홈</button><button class="navlink" data-nav="about">모아 알아보기</button><button class="navlink" data-nav="dashboard">내 여행</button><button class="navlink" data-nav="explore">여행 탐색</button><button class="navlink" data-nav="community">커뮤니티</button></nav><div class="topactions"><button class="secondary" id="accountButton" data-account>로그인 / 회원가입</button><button class="primary" id="topCreate">＋ 여행 만들기</button></div></div></header>
 <main id="app" class="shell"></main>
-<footer class="footer"><div class="shell">© 2026 moa. · 여행의 순간을 모으다 <span style="float:right">V3.0.10 · 모바일 쇼핑 화면 정리</span></div></footer>
+<footer class="footer"><div class="shell">© 2026 moa. · 여행의 순간을 모으다 <span style="float:right">V3.0.11 · 자동 로그인 유지</span></div></footer>
 <nav class="mobilebar"><button data-nav="home"><span>⌂</span>홈</button><button data-nav="dashboard"><span>▦</span>내 여행</button><button data-nav="explore"><span>⌕</span>탐색</button><button data-nav="community"><span>♡</span>커뮤니티</button></nav>
 <div id="modalRoot"></div><div id="toastRoot"></div>
 <script>
@@ -1927,7 +1927,7 @@ app.innerHTML=`<section class="v2-detail ${plannerMode==='travel'?'moa-onehand-m
 
 ${plannerMode==='travel'?moaTravelDock():''}</section>`;if(plannerTab==='phrases')moaFilterLocalPlaces();requestAnimationFrame(()=>{if(plannerTab==='schedule')mountTravelDayMap();else mountRouteMap()});}
 function nav(dest){if(dest==='dashboard'&&!userVerified()){page='dashboard';detailId=null;render();return}if(dest==='admin'&&!adminAuthorized){toast('관리자 권한이 확인되지 않았어요.');return}if(collabId&&(sharedDirty||sharedBusy)){toast('☁️ 공동 여행 변경 사항을 저장하거나 취소한 뒤 이동해 주세요.');return}leaveCollab();if(!['home','about','dashboard','explore','community','admin'].includes(dest))return;page=dest;detailId=null;document.querySelectorAll('[data-nav]').forEach(el=>el.classList.toggle('active',el.dataset.nav===dest));render();history.replaceState(null,'','#'+dest);window.scrollTo({top:0,behavior:'instant'})}
-function render(){if(page==='guest'){renderGuestPreview();return}if((detailId||page==='dashboard')&&!userVerified()){detailId=null;guestDashboardGate();return}if(collabId&&detailId==='collab:'+collabId){if(sharedTrip)detail();else app.innerHTML='<div class="emptyMini">🌿 공동 여행을 불러오고 있어요.</div>'}else if(detailId)detail();else if(page==='home')home();else if(page==='about')aboutMOA();else if(page==='dashboard')dashboard();else if(page==='admin')adminDashboard();else coming(page);document.querySelectorAll('.mobilebar button,.topnav button').forEach(el=>el.classList.toggle('active',el.dataset.nav===page))}
+function render(){if(page==='guest'){renderGuestPreview();return}if((detailId||page==='dashboard')&&!cloudAuthReady){app.innerHTML='<div class="emptyMini" role="status">🌿 로그인 상태를 확인하고 있어요.</div>';return}if((detailId||page==='dashboard')&&!userVerified()){detailId=null;guestDashboardGate();return}if(collabId&&detailId==='collab:'+collabId){if(sharedTrip)detail();else app.innerHTML='<div class="emptyMini">🌿 공동 여행을 불러오고 있어요.</div>'}else if(detailId)detail();else if(page==='home')home();else if(page==='about')aboutMOA();else if(page==='dashboard')dashboard();else if(page==='admin')adminDashboard();else coming(page);document.querySelectorAll('.mobilebar button,.topnav button').forEach(el=>el.classList.toggle('active',el.dataset.nav===page))}
 const MOA_EDIT_FORM_IDS=new Set(['stopForm','moaLocalPlaceForm','itemForm','tripForm','stayForm','transportForm','legForm']);
 function moaEditingForm(){const form=modalRoot.querySelector('form');return form&&MOA_EDIT_FORM_IDS.has(form.id)?form:null}
 function moaFormSnapshot(form){const data=new FormData(form),parts=[];for(const [key,value] of data.entries())parts.push([key,String(value)]);return JSON.stringify(parts)}
@@ -2250,6 +2250,8 @@ function setupCloud(){
   return {auth,db:app.firestore()};
 }
 function userVerified(){return !!cloudUser&&cloudUser.emailVerified===true}
+async function moaKeepSignedIn(auth){await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)}
+function moaSignedInLanding(){closeModal(true);if(page!=='guest'){page='dashboard';render()}}
 function accountModal(mode='login'){
   if(cloudUser){
     const verified=userVerified();
@@ -2311,6 +2313,7 @@ function accountModal(mode='login'){
     submit.disabled=true;
     try{
       const {auth}=setupCloud();
+      if(!reset)await moaKeepSignedIn(auth);
       if(reset){await auth.sendPasswordResetEmail(email);toast('가입된 계정이라면 비밀번호 재설정 메일을 받을 수 있어요.');accountModal('login');return}
       if(signUp){
         const credential=await auth.createUserWithEmailAndPassword(email,password);
@@ -2321,7 +2324,7 @@ function accountModal(mode='login'){
         accountModal();toast('가입 완료! 이메일 인증 링크를 확인해 주세요. 🌷');
       }else{
         const credential=await auth.signInWithEmailAndPassword(email,password);
-        cloudUser=credential.user;if(pendingCollabToken&&userVerified())await openCollabInvite(pendingCollabToken);else accountModal();toast('모아에 로그인했어요! 🌿');
+        cloudUser=credential.user;if(pendingCollabToken&&userVerified())await openCollabInvite(pendingCollabToken);else if(pendingShareId&&userVerified())await openSharedTrip(pendingShareId);else if(userVerified())moaSignedInLanding();else accountModal();toast('모아에 로그인했어요! 🌿');
       }
     }catch(err){toast(authError(err))}finally{submit.disabled=false}
   };
@@ -2329,8 +2332,9 @@ function accountModal(mode='login'){
 async function cloudLogin(){
   try{
     const {auth}=setupCloud(),provider=new firebase.auth.GoogleAuthProvider();
+    await moaKeepSignedIn(auth);
     const result=await auth.signInWithPopup(provider);
-    cloudUser=result.user;if(pendingCollabToken&&userVerified())await openCollabInvite(pendingCollabToken);else accountModal();toast('Google 로그인 완료! 🌷');
+    cloudUser=result.user;if(pendingCollabToken&&userVerified())await openCollabInvite(pendingCollabToken);else if(pendingShareId&&userVerified())await openSharedTrip(pendingShareId);else if(userVerified())moaSignedInLanding();else accountModal();toast('Google 로그인 완료! 🌷');
   }catch(e){toast(authError(e))}
 }
 async function cloudLogout(){
@@ -3082,7 +3086,7 @@ document.addEventListener('dragleave',e=>{let item=e.target.closest('.v28-itiner
 document.addEventListener('drop',e=>{let item=e.target.closest('.v28-itinerary-card[data-itinerary-key],.entry[data-itinerary-key]');if(!item||!draggedStopId)return;e.preventDefault();let from=draggedStopId;draggedStopId=null;document.querySelectorAll('.v28-itinerary-card,.entry').forEach(n=>n.classList.remove('dragging','drop-target'));reorderItinerary(from,item.dataset.itineraryKey)});
 document.addEventListener('dragend',()=>{draggedStopId=null;document.querySelectorAll('.v28-itinerary-card,.entry').forEach(n=>n.classList.remove('dragging','drop-target'))});
 modalRoot.addEventListener('click',e=>{if(e.target.id!=='overlay')return;if(moaEditingForm())return;closeModal()});
-window.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.isComposing||e.keyCode===229)return;if(moaEditingForm())return;if(modalRoot.querySelector('#overlay'))closeModal()});window.addEventListener('load',()=>{try{if(cloudConfig()&&typeof firebase!=='undefined'){setupCloud().auth.onAuthStateChanged(u=>{cloudUser=u;cloudAuthReady=true;checkAdminAccess();const b=document.getElementById('accountButton');if(b)b.textContent=u?'👤 '+(u.displayName||'내 계정'):'로그인 / 회원가입';if(!u){personalBootToken++;personalReady=false;personalBooting=false;trips=[];adminCheckToken++;adminAuthorized=false;adminMetrics=null;disconnectCloud();leaveCollab();detailId=null;if(collabListUnsub){collabListUnsub();collabListUnsub=null}collabList=[];}else{watchCollabList();bootstrapPersonalCloud(u)}if(page==='dashboard'&&!guestPreviewToken)render();if(guestPreviewToken)openGuestPreview(guestPreviewToken);else if(u&&pendingCollabToken&&userVerified())openCollabInvite(pendingCollabToken);else if(u&&pendingShareId&&userVerified())openSharedTrip(pendingShareId);else if(!u&&pendingShareId)accountModal()})}}catch(e){console.warn('Firebase 초기화 보류',e)}});const initial=location.hash.slice(1);if(initial.startsWith('share=')){pendingShareId=initial.slice(6)}if(initial.startsWith('collab=')){pendingCollabToken=initial.slice(7)}if(initial.startsWith('guest=')){guestPreviewToken=initial.slice(6);page='guest'}if(['home','about','dashboard','explore','community'].includes(initial))page=initial;render();
+window.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.isComposing||e.keyCode===229)return;if(moaEditingForm())return;if(modalRoot.querySelector('#overlay'))closeModal()});window.addEventListener('load',()=>{try{if(cloudConfig()&&typeof firebase!=='undefined'){const auth=setupCloud().auth;auth.onAuthStateChanged(u=>{cloudUser=u;cloudAuthReady=true;checkAdminAccess();const b=document.getElementById('accountButton');if(b)b.textContent=u?'👤 '+(u.displayName||'내 계정'):'로그인 / 회원가입';if(!u){personalBootToken++;personalReady=false;personalBooting=false;trips=[];adminCheckToken++;adminAuthorized=false;adminMetrics=null;disconnectCloud();leaveCollab();detailId=null;if(collabListUnsub){collabListUnsub();collabListUnsub=null}collabList=[];}else{watchCollabList();bootstrapPersonalCloud(u)}if(page==='dashboard'&&!guestPreviewToken)render();if(guestPreviewToken)openGuestPreview(guestPreviewToken);else if(u&&pendingCollabToken&&userVerified())openCollabInvite(pendingCollabToken);else if(u&&pendingShareId&&userVerified())openSharedTrip(pendingShareId);else if(!u&&pendingShareId)accountModal()})}}catch(e){cloudAuthReady=true;console.warn('Firebase 초기화 보류',e);if(page==='dashboard')render()}});const initial=location.hash.slice(1);if(initial.startsWith('share=')){pendingShareId=initial.slice(6)}if(initial.startsWith('collab=')){pendingCollabToken=initial.slice(7)}if(initial.startsWith('guest=')){guestPreviewToken=initial.slice(6);page='guest'}if(['home','about','dashboard','explore','community'].includes(initial))page=initial;render();
 })();
 </script>
 </body></html>
