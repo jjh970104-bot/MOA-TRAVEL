@@ -772,12 +772,19 @@
 .v2-detail .moa-place-pay-row b{white-space:nowrap;flex:none}
 .v2-detail .moa-expense-place-selected{background:#ecf7ee;color:#365c40;border-radius:9px;padding:9px 12px;margin:0 0 10px;font-size:13px;font-weight:750}
 @media(max-width:700px){.v2-detail .moa-place-pay-button{min-height:48px;flex:0 0 auto}.v2-detail .moa-place-expense-top{font-size:11px}}
+/* V3.0.14 persistent readable retry UI on cloud trip failure */
+.moa-open-error{max-width:590px;margin:35px auto;padding:22px;background:#fafdf8;border:1px solid #d8e8d9;border-radius:18px}
+.moa-open-error h2{font-size:21px;color:#345c45}
+.moa-open-error p{font-size:14px;line-height:1.7}
+.moa-open-error small{display:block;overflow-wrap:anywhere;color:#687d6a;margin:12px 0}
+.moa-open-error .actionrow{display:flex;flex-wrap:wrap;gap:9px;margin-top:20px}
+.moa-open-error button{min-height:44px}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/><script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/13.2.0/firebase-functions-compat.js"></script><script defer src="firebase-config.js"></script></head>
 <body>
 <header class="topbar"><div class="shell toprow"><button class="brand" data-nav="home"><span class="brandmark">✿</span><span class="brandtext">moa<span style="color:#8cb397">.</span></span></button><nav class="topnav"><button class="navlink active" data-nav="home">홈</button><button class="navlink" data-nav="about">모아 알아보기</button><button class="navlink" data-nav="dashboard">내 여행</button><button class="navlink" data-nav="explore">여행 탐색</button><button class="navlink" data-nav="community">커뮤니티</button></nav><div class="topactions"><button class="secondary" id="accountButton" data-account>로그인 / 회원가입</button><button class="primary" id="topCreate">＋ 여행 만들기</button></div></div></header>
 <main id="app" class="shell"></main>
-<footer class="footer"><div class="shell">© 2026 moa. · 여행의 순간을 모으다 <span style="float:right">V3.0.13 · 장소별 결제·위안 선택</span></div></footer>
+<footer class="footer"><div class="shell">© 2026 moa. · 여행의 순간을 모으다 <span style="float:right">V3.0.14 · 여행 열기 오류 복구</span></div></footer>
 <nav class="mobilebar"><button data-nav="home"><span>⌂</span>홈</button><button data-nav="dashboard"><span>▦</span>내 여행</button><button data-nav="explore"><span>⌕</span>탐색</button><button data-nav="community"><span>♡</span>커뮤니티</button></nav>
 <div id="modalRoot"></div><div id="toastRoot"></div>
 <script>
@@ -2635,15 +2642,35 @@ async function refreshSharedFromServer(id){
     }
   }catch(e){if(collabId===id)toast('공동 여행 최신 정보 확인 실패: '+(e.code||e.message))}
 }
+
+/* V3.0.14: retry only transient read failures, never writes or denied access. */
+async function moaReadWithRetry(fetch,attempts=3){
+ let last;
+ for(let i=0;i<attempts;i++){
+  try{return await fetch()}catch(e){
+   last=e;
+   if(!['unavailable','deadline-exceeded','resource-exhausted','aborted'].includes(String(e?.code||''))||i===attempts-1)throw e;
+   await new Promise(resolve=>setTimeout(resolve,450*(i+1)));
+  }
+ }
+ throw last;
+}
+function moaCollabOpenError(error,id){
+ const code=String(error?.code||''),msg=String(error?.message||''),network=['unavailable','deadline-exceeded','resource-exhausted','aborted'].includes(code);
+ const explanation=code==='permission-denied'?'이 계정에 공동 여행 접근 권한이 없어요. 여행자 계정이 맞는지 확인해 주세요.':network?'서버 연결이 불안정해요. 네트워크를 확인하고 다시 시도해 주세요.':code==='unauthenticated'?'로그인 상태를 확인하고 다시 시도해 주세요.':'원인을 확인할 수 있도록 아래 오류 내용을 알려주세요.';
+ app.innerHTML='<section class="moa-open-error"><h2>🌿 공동 여행을 열지 못했어요</h2><p>'+esc(explanation)+'</p><small>오류: '+esc(code||msg||'unknown')+'</small><div class="actionrow"><button type="button" class="primary" data-retry-collab="'+esc(id)+'">↻ 다시 열기</button><button type="button" class="secondary" data-nav="dashboard">내 여행 목록</button></div></section>';
+ console.warn('MOA shared trip open failed',error);
+}
+
 async function openCollab(id){
   try{
     requireCollabAuth();
     if(!/^[A-Za-z0-9_-]{8,128}$/.test(id))throw Error('잘못된 여행 주소예요.');
     const {db}=setupCloud(),ref=db.collection('collabTrips').doc(id);
-    const member=await ref.collection('members').doc(cloudUser.uid).get();
+    const member=await moaReadWithRetry(()=>ref.collection('members').doc(cloudUser.uid).get());
     if(!member.exists)throw Error('이 여행에 참여 중인 계정이 아니에요.');
     const stateRef=ref.collection('state').doc('current');
-    let initial=await stateRef.get();
+    let initial=await moaReadWithRetry(()=>stateRef.get());
     // Upgrade workspaces created during the old separated-schedule prototype.
     if(!initial.exists&&member.data()?.role==='owner'){
       const previous=trips.find(t=>t.collabId===id);
@@ -2680,7 +2707,7 @@ async function openCollab(id){
         sharedBase=sharedClone(incoming);sharedTrip=sharedClone(incoming);render();
       }
     },e=>toast('공동 여행 동기화 실패: '+(e.code||e.message)));
-  }catch(e){toast('공동 여행 열기 실패: '+(e.code||e.message))}
+  }catch(e){moaCollabOpenError(e,id)}
 }
 function showCollabList(){
   if(!cloudUser){accountModal();return}
@@ -3082,7 +3109,7 @@ function exportSharedData(){
 }
 function exportData(){const blob=new Blob([JSON.stringify({version:'1.5',app:'moa',exportedAt:new Date().toISOString(),trips},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='moa_trips_backup.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('JSON 백업 파일을 저장했어요.')}
 document.addEventListener('toggle',e=>{if(e.target?.id==='optionalRouteMap'&&e.target.open)requestAnimationFrame(mountRouteMap)},true);
-document.addEventListener('click',e=>{const el=e.target.closest('button');if(!el)return;if(collabId&&collabRole==='viewer'&&['data-edit','data-edit-leg','data-edit-day-theme','data-add-stop','data-edit-stop','data-delete-stop','data-done-stop','data-step-entry','data-add-stay','data-edit-stay','data-delete-stay','data-add-transport','data-edit-transport','data-delete-transport','data-add-item','data-edit-item','data-delete-item','data-toggle-item','data-toggle','data-delete'].some(a=>el.hasAttribute(a))){toast('이 여행은 보기 전용이에요.');return}if(el.hasAttribute('data-refresh-shared')){if(sharedDirty||sharedBusy){toast('저장이 끝난 다음 최신 정보를 확인해 주세요.');return}refreshSharedFromServer(collabId).then(()=>toast('공동 여행 서버 정보를 확인했어요.'));return}if(el.hasAttribute('data-retry-shared')){sharedSaveFailed=false;scheduleSharedSave();toast('공동 여행 저장을 다시 시도해요.');return}if(el.hasAttribute('data-discard-shared')){if(!confirm('저장하지 못한 변경 사항을 취소하고 마지막 클라우드 저장 상태로 돌아갈까요?'))return;sharedTrip=sharedClone(sharedBase);sharedDirty=false;sharedBusy=false;sharedSaveFailed=false;sharedEditVersion++;clearTimeout(sharedTimer);render();return}if(el.hasAttribute('data-export-shared')){exportSharedData();return}if(el.hasAttribute('data-edit-stay')){stayForm(el.dataset.editStay);return}if(el.hasAttribute('data-delete-stay')){const t=selected(detailId);if(confirm('이 숙소를 삭제할까요?')){t.stays=t.stays.filter(x=>x.id!==el.dataset.deleteStay);save();detail()}return}if(el.hasAttribute('data-add-stay')){stayForm();return}if(el.hasAttribute('data-edit-transport')){transportForm(el.dataset.editTransport);return}if(el.hasAttribute('data-delete-transport')){const t=selected(detailId);if(confirm('이 교통편을 삭제할까요?')){t.transportBookings=t.transportBookings.filter(x=>x.id!==el.dataset.deleteTransport);save();detail()}return}if(el.hasAttribute('data-add-transport')){transportForm();return}if(el.hasAttribute('data-guest-login')){accountModal('login');return}if(el.hasAttribute('data-guest-signup')){accountModal('signup');return}if(el.hasAttribute('data-shop-view')){moaShoppingGroupView=el.dataset.shopView==='place';detail();return}
+document.addEventListener('click',e=>{const el=e.target.closest('button');if(!el)return;if(collabId&&collabRole==='viewer'&&['data-edit','data-edit-leg','data-edit-day-theme','data-add-stop','data-edit-stop','data-delete-stop','data-done-stop','data-step-entry','data-add-stay','data-edit-stay','data-delete-stay','data-add-transport','data-edit-transport','data-delete-transport','data-add-item','data-edit-item','data-delete-item','data-toggle-item','data-toggle','data-delete'].some(a=>el.hasAttribute(a))){toast('이 여행은 보기 전용이에요.');return}if(el.hasAttribute('data-retry-collab')){openCollab(el.dataset.retryCollab);return}if(el.hasAttribute('data-refresh-shared')){if(sharedDirty||sharedBusy){toast('저장이 끝난 다음 최신 정보를 확인해 주세요.');return}refreshSharedFromServer(collabId).then(()=>toast('공동 여행 서버 정보를 확인했어요.'));return}if(el.hasAttribute('data-retry-shared')){sharedSaveFailed=false;scheduleSharedSave();toast('공동 여행 저장을 다시 시도해요.');return}if(el.hasAttribute('data-discard-shared')){if(!confirm('저장하지 못한 변경 사항을 취소하고 마지막 클라우드 저장 상태로 돌아갈까요?'))return;sharedTrip=sharedClone(sharedBase);sharedDirty=false;sharedBusy=false;sharedSaveFailed=false;sharedEditVersion++;clearTimeout(sharedTimer);render();return}if(el.hasAttribute('data-export-shared')){exportSharedData();return}if(el.hasAttribute('data-edit-stay')){stayForm(el.dataset.editStay);return}if(el.hasAttribute('data-delete-stay')){const t=selected(detailId);if(confirm('이 숙소를 삭제할까요?')){t.stays=t.stays.filter(x=>x.id!==el.dataset.deleteStay);save();detail()}return}if(el.hasAttribute('data-add-stay')){stayForm();return}if(el.hasAttribute('data-edit-transport')){transportForm(el.dataset.editTransport);return}if(el.hasAttribute('data-delete-transport')){const t=selected(detailId);if(confirm('이 교통편을 삭제할까요?')){t.transportBookings=t.transportBookings.filter(x=>x.id!==el.dataset.deleteTransport);save();detail()}return}if(el.hasAttribute('data-add-transport')){transportForm();return}if(el.hasAttribute('data-guest-login')){accountModal('login');return}if(el.hasAttribute('data-guest-signup')){accountModal('signup');return}if(el.hasAttribute('data-shop-view')){moaShoppingGroupView=el.dataset.shopView==='place';detail();return}
 if(el.hasAttribute('data-shop-map')){const t=selected(detailId),x=t?.shopping?.find(v=>v.id===el.dataset.shopMap),p=moaShoppingLinkedPlace(t,x),url=p?moaMapSearchURL({localName:p.localName,localAddress:p.address,name:p.name},t):'';if(url)window.open(url,'_blank','noopener,noreferrer');else toast('연결된 장소를 찾지 못했어요.');return}
 if(el.hasAttribute('data-shop-copy')){const t=selected(detailId),x=t?.shopping?.find(v=>v.id===el.dataset.shopCopy),p=moaShoppingLinkedPlace(t,x);moaCopyText(p?.localName||p?.name||'',p?.localName?'현지어 장소명':'장소명');return}
 if(el.hasAttribute('data-local-place-category')){moaLocalFilterCategory=el.dataset.localPlaceCategory;moaFilterLocalPlaces();return}
